@@ -111,6 +111,20 @@
   .person-card.has-data { border-color: var(--border2); }
   .person-card.empty { opacity: 0.35; border-style: dashed; }
 
+  .add-card {
+    background: transparent;
+    border: 0.5px dashed var(--border2);
+    border-radius: var(--radius-lg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 14px; min-height: 110px;
+    cursor: pointer; color: var(--muted);
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.04em;
+    transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.1s;
+  }
+  .add-card:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .add-card:active { transform: scale(0.99); }
+  .add-card .plus { font-size: 26px; line-height: 1; font-weight: 500; }
+
   .person-top { display: flex; align-items: center; gap: 10px; }
 
   .avatar {
@@ -259,7 +273,7 @@
     <div class="logo">🔥</div>
     <div>
       <h1>Firehouse Bill Splitter</h1>
-      <p>up to 10 people · the whack + on top</p>
+      <p>the whole crew · the whack + on top</p>
     </div>
   </header>
 
@@ -330,7 +344,7 @@ function buildGrid() {
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
   people.forEach((p, i) => {
-    const hasData = i === 0 || p.name || p.paid > 0 || p.extra > 0;
+    const hasData = i === 0 || i >= SLOTS || p.name || p.paid > 0 || p.extra > 0;
     const card = document.createElement('div');
     card.className = 'person-card' + (hasData ? ' has-data' : ' empty');
     card.id = 'card-' + i;
@@ -355,14 +369,32 @@ function buildGrid() {
     `;
     grid.appendChild(card);
   });
+
+  // "Add person" tile — sits after the last card; adds unlimited extra members
+  const addCard = document.createElement('button');
+  addCard.type = 'button';
+  addCard.className = 'add-card';
+  addCard.id = 'add-card';
+  addCard.setAttribute('aria-label', 'Add another person');
+  addCard.onclick = addPerson;
+  addCard.innerHTML = '<span class="plus">+</span><span>Add person</span>';
+  grid.appendChild(addCard);
+
   refreshTotal();
+}
+
+function addPerson() {
+  people.push({name: '', paid: 0, extra: 0});
+  buildGrid();
+  const input = document.querySelector('#card-' + (people.length - 1) + ' .name-input');
+  if (input) input.focus();
 }
 
 function updateName(i, val) {
   people[i].name = val;
   const card = document.getElementById('card-' + i);
   const av = document.getElementById('av-' + i);
-  const hasData = i === 0 || val || people[i].paid > 0 || people[i].extra > 0;
+  const hasData = i === 0 || i >= SLOTS || val || people[i].paid > 0 || people[i].extra > 0;
   card.className = 'person-card' + (hasData ? ' has-data' : ' empty');
   av.className = 'avatar' + (val.trim() || i === 0 ? ' filled' : '');
   av.textContent = initials(val, i);
@@ -371,7 +403,7 @@ function updateName(i, val) {
 function updateField(i, field, val) {
   people[i][field] = parseFloat(val) || 0;
   const card = document.getElementById('card-' + i);
-  const hasData = i === 0 || people[i].name || people[i].paid > 0 || people[i].extra > 0;
+  const hasData = i === 0 || i >= SLOTS || people[i].name || people[i].paid > 0 || people[i].extra > 0;
   card.className = 'person-card' + (hasData ? ' has-data' : ' empty');
   refreshTotal();
 }
@@ -480,7 +512,8 @@ function solveTransfers(bals) {
 }
 
 function resetAll() {
-  people.forEach(p => { p.name = ''; p.paid = 0; p.extra = 0; });
+  people.length = 0;
+  for (let i = 0; i < SLOTS; i++) people.push({name: '', paid: 0, extra: 0});
   document.getElementById('results').className = 'results';
   buildGrid();
   window.scrollTo({top: 0, behavior: 'smooth'});
